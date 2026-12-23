@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>COCO Format tests</title>
+<pre id="out">running</pre>
+<script src="../coco.js"></script>
+<script>
+{
+  const C = Coco, lines = [];
+  let passed = 0, failed = 0;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const test = (name, fn) => {
+    try { const r = fn(); if (r === true) passed++; else { failed++; lines.push('FAIL ' + name + ' -> ' + JSON.stringify(r)); } }
+    catch (e) { failed++; lines.push('ERROR ' + name + ' -> ' + (e.message || JSON.stringify(e))); }
+  };
+  const eq = (name, got, want) => test(name, () => same(got(), want) || { got: got(), want });
+  const base = () => ({
+    images: [{ id: 1, file_name: 'a/one.jpg', width: 200, height: 100 }, { id: 2, file_name: 'two.jpg', width: 50, height: 50 }],
+    categories: [{ id: 18, name: 'dog' }, { id: 1, name: 'person' }],
+    annotations: [
+      { id: 1, image_id: 1, category_id: 18, bbox: [20, 10, 40, 20], area: 800, iscrowd: 0, segmentation: [[20, 10, 60, 10, 60, 30, 20, 30]] },
+      { id: 2, image_id: 2, category_id: 1, bbox: [0, 0, 50, 50], area: 2500, iscrowd: 0, segmentation: [] },
+    ],
+  });
+  const codes = d => C.validate(d).map(g => g.code);
+  const broken = change => { const d = base(); change(d); return d; };
+
+  // JSON text
+  const bad = { '{"a":1,}': 7, '[1 2]': 3, "{'a':1}": 1, '[NaN]': 1, '[1,2': 4, '{"a" 1}': 5, '"C:\\data"': 3, '[1] x': 4, '': 0, '[True]': 1, '{"a":01}': 5, '// x\n{}': 0 };
+  for (const t in bad) test('syntax error in ' + t, () => { const e = C.findSyntaxError(t); let native = true; try { JSON.parse(t); native = false; } catch (x) {} return native && !!e && e.pos === bad[t] || e; });
+  for (const t of ['{}', '[]', ' {"a":[1,-2.5e3,true,null,"x\\u00e9\\n"]} ', '0', JSON.stringify(base())]) test('valid: ' + t.slice(0, 20), () => C.findSyntaxError(t) === null && (JSON.parse(t), true));
+  test('record ranges find each record', () => {
+    const d = base(); d.info = { 'images': '] , {"' }; const t = C.pretty(d), r = C.recordRanges(t);
+    return same(r.annotations.map(([a, b]) => JSON.parse(t.slice(a, b))), d.annotations) && same(r.images.map(([a, b]) => JSON.parse(t.slice(a, b))), d.images) && r.categories.length === 2;
+  });
+  test('pretty keeps the data', () => same(JSON.parse(C.pretty(base())), base()));
+
+  // masks
+  test('compressed counts round trip', () => { const c = [5, 3, 90, 1, 4000, 77, 2, 100000, 0, 9]; return same(C.decodeCounts(C.encodeCounts(c)), c); });
+  test('RLE runs down columns', () => { const m = C.rleToMask({ size: [3, 2], counts: [1, 2, 2, 1] }); return same([...m.data], [0, 0, 1, 0, 1, 1]) && m.area === 3 || [...m.data]; });
+  test('mask to RLE and back', () => { const m = { w: 7, h: 5, data: new Uint8Array(35).map((_, i) => (i * 7) % 3 === 0 ? 1 : 0) }; return [false, true].every(z => same([...C.rleToMask(C.maskToRle(m, z)).data], [...m.data])); });
+  test('bad RLE is refused', () => { try { C.rleToMask({ size: [2, 2], counts: [1, 9] }); return false; } catch (e) { return true; } });
+  test('outline of a rectangle', () => { const m = { w: 20, h: 20, data: new Uint8Array(400) }; for (let y = 4; y < 12; y++) for (let x = 3; x < 15; x++) m.data[y * 20 + x] = 1; const p = C.maskToPolygons(m); return p.length === 1 && p[0].length === 8 && C.polyArea(p[0]) === 96 && same(C.polyBox(p), [3, 4, 12, 8]) || p; });
+  test('outline of a disc with a hole and a second part', () => {
+    const m = { w: 80, h: 60, data: new Uint8Array(4800) }; let n = 0;
+    for (let y = 0; y < 60; y++) for (let x = 0; x < 80; x++) { const r = Math.hypot(x - 28, y - 30); if ((r < 22 && r > 6) || Math.hypot(x - 66, y - 12) < 8) { m.data[y * 80 + x] = 1; n++; } }
+    const p = C.maskToPolygons(m, 0.7), area = p.reduce((s, q) => s + C.polyArea(q), 0), want = Math.PI * (22 * 22 + 8 * 8);
+    return p.length === 2 && Math.abs(area - want) / want < 0.05 || { parts: p.length, area, want };
+  });
+  test('diagonal pixels end the walk', () => { const m = { w: 4, h: 4, data: Uint8Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) }; return Array.isArray(C.maskToPolygons(m, 0, 0)); });
+
+  // checks
+  eq('clean file has no problems', () => codes(base()), []);
+  eq('duplicate annotation id', () => codes(broken(d => { d.annotations[1].id = 1; })), ['ann-id']);
+  eq('unknown image', () => codes(broken(d => { d.annotations[1].image_id = 9; })), ['ann-image', 'image-empty']);
+  eq('unknown class', () => codes(broken(d => { d.annotations[1].category_id = 9; })), ['ann-cat', 'cat-unused']);
+  eq('fraction box', () => codes(broken(d => { Object.assign(d.annotations[1], { bbox: [0, 0, 1, 1], area: 1 }); })), ['box-normal']);
+  eq('corner box', () => codes(broken(d => { Object.assign(d.annotations[1], { bbox: [20, 20, 45, 45], area: 625 }); })), ['box-corner']);
+  eq('box outside', () => codes(broken(d => { Object.assign(d.annotations[1], { bbox: [-10, 5, 30, 30], area: 900 }); })), ['box-outside']);
+  eq('empty box', () => codes(broken(d => { Object.assign(d.annotations[1], { bbox: [5, 5, 0, 3], area: 0 }); })), ['box-empty']);
+  eq('box far from mask', () => codes(broken(d => { d.annotations[0].bbox = [60, 40, 40, 20]; })), ['box-mask']);
+  eq('missing area and iscrowd', () => codes(broken(d => { delete d.annotations[1].area; delete d.annotations[1].iscrowd; })), ['area-missing', 'crowd-missing']);
+  eq('broken polygon', () => codes(broken(d => { d.annotations[1].segmentation = [[1, 2, 3, 4]]; })), ['poly-bad']);
+  eq('missing lists', () => codes({ images: [] }), ['no-lists']);
+  test('not a dataset', () => [[], null, 3, 'x'].every(v => C.validate(v)[0].code === 'not-coco'));
+  test('odd records do not crash', () => { const d = { images: [null, 1, {}], categories: [null, {}], annotations: [null, 3, {}, { bbox: 'x', segmentation: { size: [1], counts: 'zz' }, keypoints: 4 }] }; C.validate(d); C.toYolo(d); C.toYolo(d, 1); C.toVoc(d); C.toCsv(d); C.validate(d).forEach(g => { if (g.fix) C.fix(d, g.code); }); return true; });
+  const repair = (name, change, code, look) => test('fix: ' + name, () => { const d = broken(change), before = JSON.stringify(d), r = C.fix(d, code); return JSON.stringify(d) === before && r.count === 1 && !codes(r.data).includes(code) && look(r.data) || r.data.annotations; });
+  repair('renumber', d => { d.annotations[1].id = 1; }, 'ann-id', d => d.annotations[1].id === 2);
+  repair('fractions', d => { Object.assign(d.annotations[1], { bbox: [.1, .2, .5, .5], area: .25 }); }, 'box-normal', d => same(d.annotations[1].bbox, [5, 10, 25, 25]) && d.annotations[1].area === 625);
+  repair('corners', d => { Object.assign(d.annotations[1], { bbox: [20, 20, 45, 45], area: 625 }); }, 'box-corner', d => same(d.annotations[1].bbox, [20, 20, 25, 25]));
+  repair('trim', d => { Object.assign(d.annotations[1], { bbox: [-10, 5, 30, 60], area: 1800 }); }, 'box-outside', d => same(d.annotations[1].bbox, [0, 5, 20, 45]));
+  repair('refit', d => { d.annotations[0].bbox = [60, 40, 40, 20]; }, 'box-mask', d => same(d.annotations[0].bbox, [20, 10, 40, 20]));
+  repair('orphan', d => { d.annotations[1].image_id = 9; }, 'ann-image', d => d.annotations.length === 1);
+  repair('area', d => { delete d.annotations[0].area; }, 'area-missing', d => d.annotations[0].area === 800);
+
+  // converting
+  test('YOLO boxes', () => { const r = C.toYolo(base()), f = Object.fromEntries(r.files.map(x => [x.name, x.text])); return f['labels/a/one.txt'] === '1 0.2 0.2 0.2 0.2\n' && f['labels/two.txt'] === '0 0.5 0.5 1 1\n' && f['classes.txt'] === 'person\ndog\n' && f['data.yaml'].includes('  1: dog') || f; });
+  test('YOLO masks', () => { const r = C.toYolo(base(), true); return r.files[0].text === '1 0.1 0.1 0.3 0.1 0.3 0.3 0.1 0.3\n' && r.written === 1 && r.skipped === 1 || r; });
+  test('YOLO round trip', () => { const y = C.toYolo(base()), r = C.fromYolo(y.files.filter(f => f.name.startsWith('labels/')), [{ name: 'one.jpg', w: 200, h: 100 }, { name: 'two.jpg', w: 50, h: 50 }], ['person', 'dog']); return same(r.data.annotations.map(a => a.bbox), [[20, 10, 40, 20], [0, 0, 50, 50]]) && same(r.data.categories.map(c => c.name), ['person', 'dog']) && !r.bad && !r.unmatched && !codes(r.data).length || r; });
+  test('unsafe paths stay inside the zip', () => { const d = base(); d.images[0].file_name = '..\\..\\x/../evil.jpg'; return C.toYolo(d).files[0].name === 'labels/x/evil.txt' || C.toYolo(d).files[0].name; });
+  test('class files', () => same(C.readClasses('data.yaml', 'nc: 2\nnames: ["a, b", \'c\', d]\n'), ['a, b', 'c', 'd']) && same(C.readClasses('data.yaml', 'names:\n  0: person\n  1: "stop sign" # x\n\nnc: 2\n'), ['person', 'stop sign']) && same(C.readClasses('d.yml', 'names:\n- a\n- b\nval: x'), ['a', 'b']) && same(C.readClasses('classes.txt', 'a\r\nb\r\n'), ['a', 'b']));
+  test('VOC is well formed', () => { const d = base(); d.categories[0].name = 'dog & <cat>'; const f = C.toVoc(d).files[0], x = new DOMParser().parseFromString(f.text, 'text/xml'); return !x.querySelector('parsererror') && x.querySelector('object name').textContent === 'dog & <cat>' && x.querySelector('xmax').textContent === '60'; });
+  test('CSV escapes commas and formulas', () => { const d = base(); d.categories[0].name = '=1+1, "x"'; return C.toCsv(d).text.split('\r\n')[1] === 'a/one.jpg,200,100,"\'=1+1, ""x""",20,10,60,30' || C.toCsv(d).text; });
+  test('CRC and ZIP layout', () => { const b = C.zip([{ name: 'é.txt', text: 'hi' }, { name: 'b', text: '' }]), v = new DataView(b.buffer); return C.crc32(new TextEncoder().encode('123456789')) === 0xcbf43926 && v.getUint32(0, true) === 0x04034b50 && v.getUint32(b.length - 22, true) === 0x06054b50 && v.getUint32(v.getUint32(b.length - 6, true), true) === 0x02014b50; });
+
+  document.getElementById('out').textContent = 'passed ' + passed + ', failed ' + failed + '\n' + lines.join('\n');
+}
+</script>

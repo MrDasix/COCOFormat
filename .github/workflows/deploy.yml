@@ -1,33 +1,34 @@
-# Workflow to deploy files to an nginx server
 name: Deploy to Nginx Server
 
 on:
   push:
     branches:
-      - main  # or specify your branch
+      - main
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: deploy
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Write SSH private key
-        run: mkdir -p ~/.ssh
+      - name: Write SSH key
+        env:
+          KEY: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H cocoformat.com >> ~/.ssh/known_hosts
 
-      - name: Write SSH private key
-        run: echo "${{ secrets.SERVER_SSH_PRIVATE_KEY }}" > ~/.ssh/id_rsa
-
-      - name: Change Permisions
-        run: chmod 600 ~/.ssh/id_rsa
-
-      # Add the server to known hosts to avoid prompts
-      - name: Add server to known hosts
-        run: ssh-keyscan -H cocoformat.com >> ~/.ssh/known_hosts
-      
-      # Deploy files using SCP
-      - name: Deploy to Nginx Server
-        run: scp -v -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa -r index.html dasix@cocoformat.com:/var/www/cocoformat/
+      # index.html goes last, so visitors never get a new page with missing files.
+      - name: Copy the site
+        run: |
+          scp -r app.js coco.js style.css favicon.svg og.png robots.txt sitemap.xml \
+            fonts samples vendor yolo-format coco-classes dasix@cocoformat.com:/var/www/cocoformat/
+          scp index.html dasix@cocoformat.com:/var/www/cocoformat/

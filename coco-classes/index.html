@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COCO classes: all 80 names with their IDs</title>
+<meta name="description" content="The full list of 80 COCO dataset classes with COCO IDs and YOLO numbers, grouped by type. Copy them for data.yaml, Python or JSON.">
+<link rel="canonical" href="https://cocoformat.com/coco-classes/">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="COCO Format">
+<meta property="og:url" content="https://cocoformat.com/coco-classes/">
+<meta property="og:title" content="COCO classes: all 80 names with their IDs">
+<meta property="og:description" content="The full list of 80 COCO dataset classes with COCO IDs and YOLO numbers, grouped by type. Copy them for data.yaml, Python or JSON.">
+<meta property="og:image" content="https://cocoformat.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="../fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+</head>
+<body class="guide">
+<a class="skip" href="#main">Skip to the content</a>
+<header class="bar"><a class="brand" href="../"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 7V2h5M15 2h5v5M20 15v5h-5M7 20H2v-5" fill="none" stroke="currentColor" stroke-width="2.400"/><circle cx="11" cy="11" r="4.600" fill="#ff6a2b"/></svg>COCO Format</a><nav aria-label="Main"><a href="../">Editor</a><a href="../yolo-format/">YOLO format</a><a href="../coco-classes/" aria-current="page">COCO classes</a><a href="https://github.com/MrDasix/COCOFormat">GitHub</a></nav></header>
+<div class="doc">
+<nav class="toc" aria-label="On this page"><a href="#list">All 80 classes</a><a href="#gaps">Why the IDs have gaps</a><a href="#own">Your own classes</a></nav>
+<main id="main"><article>
+<h1>COCO dataset classes</h1>
+<p class="lead">All 80 object classes, with the ID used in COCO files and the number used by YOLO models.</p>
+<h2 id="list" class="vh">All 80 classes</h2>
+<div class="acts"><button class="btn main" type="button" data-copy="yaml">Copy for data.yaml</button><button class="btn" type="button" data-copy="python">Copy as Python list</button><button class="btn" type="button" data-copy="json">Copy as COCO JSON</button></div>
+<div style="max-width:320px;margin-top:28px"><label class="vh" for="q">Find a class</label><input id="q" class="in" type="search" placeholder="Find a class or number"></div>
+<p style="margin-top:14px;font-size:14px;color:var(--soft)">Left: COCO ID. Right: YOLO number, counted from 0 without gaps.</p>
+<p id="none" role="status" hidden>No class matches that.</p>
+<div class="groups" id="groups">
+<section><h3>Person</h3><ol>
+<li data-id="1"><code>1</code><span>person</span><small>0</small></li>
+</ol></section>
+<section><h3>Vehicle</h3><ol>
+<li data-id="2"><code>2</code><span>bicycle</span><small>1</small></li>
+<li data-id="3"><code>3</code><span>car</span><small>2</small></li>
+<li data-id="4"><code>4</code><span>motorcycle</span><small>3</small></li>
+<li data-id="5"><code>5</code><span>airplane</span><small>4</small></li>
+<li data-id="6"><code>6</code><span>bus</span><small>5</small></li>
+<li data-id="7"><code>7</code><span>train</span><small>6</small></li>
+<li data-id="8"><code>8</code><span>truck</span><small>7</small></li>
+<li data-id="9"><code>9</code><span>boat</span><small>8</small></li>
+</ol></section>
+<section><h3>Outdoor</h3><ol>
+<li data-id="10"><code>10</code><span>traffic light</span><small>9</small></li>
+<li data-id="11"><code>11</code><span>fire hydrant</span><small>10</small></li>
+<li data-id="13"><code>13</code><span>stop sign</span><small>11</small></li>
+<li data-id="14"><code>14</code><span>parking meter</span><small>12</small></li>
+<li data-id="15"><code>15</code><span>bench</span><small>13</small></li>
+</ol></section>
+<section><h3>Animal</h3><ol>
+<li data-id="16"><code>16</code><span>bird</span><small>14</small></li>
+<li data-id="17"><code>17</code><span>cat</span><small>15</small></li>
+<li data-id="18"><code>18</code><span>dog</span><small>16</small></li>
+<li data-id="19"><code>19</code><span>horse</span><small>17</small></li>
+<li data-id="20"><code>20</code><span>sheep</span><small>18</small></li>
+<li data-id="21"><code>21</code><span>cow</span><small>19</small></li>
+<li data-id="22"><code>22</code><span>elephant</span><small>20</small></li>
+<li data-id="23"><code>23</code><span>bear</span><small>21</small></li>
+<li data-id="24"><code>24</code><span>zebra</span><small>22</small></li>
+<li data-id="25"><code>25</code><span>giraffe</span><small>23</small></li>
+</ol></section>
+<section><h3>Accessory</h3><ol>
+<li data-id="27"><code>27</code><span>backpack</span><small>24</small></li>
+<li data-id="28"><code>28</code><span>umbrella</span><small>25</small></li>
+<li data-id="31"><code>31</code><span>handbag</span><small>26</small></li>
+<li data-id="32"><code>32</code><span>tie</span><small>27</small></li>
+<li data-id="33"><code>33</code><span>suitcase</span><small>28</small></li>
+</ol></section>
+<section><h3>Sports</h3><ol>
+<li data-id="34"><code>34</code><span>frisbee</span><small>29</small></li>
+<li data-id="35"><code>35</code><span>skis</span><small>30</small></li>
+<li data-id="36"><code>36</code><span>snowboard</span><small>31</small></li>
+<li data-id="37"><code>37</code><span>sports ball</span><small>32</small></li>
+<li data-id="38"><code>38</code><span>kite</span><small>33</small></li>
+<li data-id="39"><code>39</code><span>baseball bat</span><small>34</small></li>
+<li data-id="40"><code>40</code><span>baseball glove</span><small>35</small></li>
+<li data-id="41"><code>41</code><span>skateboard</span><small>36</small></li>
+<li data-id="42"><code>42</code><span>surfboard</span><small>37</small></li>
+<li data-id="43"><code>43</code><span>tennis racket</span><small>38</small></li>
+</ol></section>
+<section><h3>Kitchen</h3><ol>
+<li data-id="44"><code>44</code><span>bottle</span><small>39</small></li>
+<li data-id="46"><code>46</code><span>wine glass</span><small>40</small></li>
+<li data-id="47"><code>47</code><span>cup</span><small>41</small></li>
+<li data-id="48"><code>48</code><span>fork</span><small>42</small></li>
+<li data-id="49"><code>49</code><span>knife</span><small>43</small></li>
+<li data-id="50"><code>50</code><span>spoon</span><small>44</small></li>
+<li data-id="51"><code>51</code><span>bowl</span><small>45</small></li>
+</ol></section>
+<section><h3>Food</h3><ol>
+<li data-id="52"><code>52</code><span>banana</span><small>46</small></li>
+<li data-id="53"><code>53</code><span>apple</span><small>47</small></li>
+<li data-id="54"><code>54</code><span>sandwich</span><small>48</small></li>
+<li data-id="55"><code>55</code><span>orange</span><small>49</small></li>
+<li data-id="56"><code>56</code><span>broccoli</span><small>50</small></li>
+<li data-id="57"><code>57</code><span>carrot</span><small>51</small></li>
+<li data-id="58"><code>58</code><span>hot dog</span><small>52</small></li>
+<li data-id="59"><code>59</code><span>pizza</span><small>53</small></li>
+<li data-id="60"><code>60</code><span>donut</span><small>54</small></li>
+<li data-id="61"><code>61</code><span>cake</span><small>55</small></li>
+</ol></section>
+<section><h3>Furniture</h3><ol>
+<li data-id="62"><code>62</code><span>chair</span><small>56</small></li>
+<li data-id="63"><code>63</code><span>couch</span><small>57</small></li>
+<li data-id="64"><code>64</code><span>potted plant</span><small>58</small></li>
+<li data-id="65"><code>65</code><span>bed</span><small>59</small></li>
+<li data-id="67"><code>67</code><span>dining table</span><small>60</small></li>
+<li data-id="70"><code>70</code><span>toilet</span><small>61</small></li>
+</ol></section>
+<section><h3>Electronic</h3><ol>
+<li data-id="72"><code>72</code><span>tv</span><small>62</small></li>
+<li data-id="73"><code>73</code><span>laptop</span><small>63</small></li>
+<li data-id="74"><code>74</code><span>mouse</span><small>64</small></li>
+<li data-id="75"><code>75</code><span>remote</span><small>65</small></li>
+<li data-id="76"><code>76</code><span>keyboard</span><small>66</small></li>
+<li data-id="77"><code>77</code><span>cell phone</span><small>67</small></li>
+</ol></section>
+<section><h3>Appliance</h3><ol>
+<li data-id="78"><code>78</code><span>microwave</span><small>68</small></li>
+<li data-id="79"><code>79</code><span>oven</span><small>69</small></li>
+<li data-id="80"><code>80</code><span>toaster</span><small>70</small></li>
+<li data-id="81"><code>81</code><span>sink</span><small>71</small></li>
+<li data-id="82"><code>82</code><span>refrigerator</span><small>72</small></li>
+</ol></section>
+<section><h3>Indoor</h3><ol>
+<li data-id="84"><code>84</code><span>book</span><small>73</small></li>
+<li data-id="85"><code>85</code><span>clock</span><small>74</small></li>
+<li data-id="86"><code>86</code><span>vase</span><small>75</small></li>
+<li data-id="87"><code>87</code><span>scissors</span><small>76</small></li>
+<li data-id="88"><code>88</code><span>teddy bear</span><small>77</small></li>
+<li data-id="89"><code>89</code><span>hair drier</span><small>78</small></li>
+<li data-id="90"><code>90</code><span>toothbrush</span><small>79</small></li>
+</ol></section>
+</div>
+<h2 id="gaps">Why the IDs have gaps</h2>
+<p>The COCO team planned 91 kinds of object. Eleven never made it into the released boxes, and their numbers were left empty instead of moving the rest: 12 street sign, 26 hat, 29 shoe, 30 eye glasses, 45 plate, 66 mirror, 68 window, 69 desk, 71 door, 83 blender and 91 hair brush.</p>
+<p>So a dog is 18 in a COCO file, and 16 for a YOLO model trained on COCO. Some libraries use a list of 91 names and others use 80. If your model gives every object the name of its neighbour in the list, the two have been mixed up.</p>
+<h2 id="own">Your own classes</h2>
+<p>COCO format does not need COCO classes. Put any list in <code>categories</code>, with any IDs you like, as long as each one is used once. Starting at 1 with no gaps is the safest choice, because some training tools keep 0 for the background.</p>
+<pre tabindex="0" aria-label="Example categories list"><u>"categories"</u>: [
+  { <u>"id"</u>: <q>1</q>, <u>"name"</u>: <s>"scratch"</s>, <u>"supercategory"</u>: <s>"damage"</s> },
+  { <u>"id"</u>: <q>2</q>, <u>"name"</u>: <s>"dent"</s>, <u>"supercategory"</u>: <s>"damage"</s> }
+]</pre>
+<div class="toast" id="toast" role="status" style="bottom:20px" hidden></div>
+</article></main>
+</div>
+<footer class="end"><div><p>Not connected to the COCO Consortium.</p><a href="../">Editor</a><a href="https://github.com/MrDasix/COCOFormat">GitHub</a></div></footer>
+<script>
+{
+  const all = [...document.querySelectorAll('#groups li')], q = document.getElementById('q'), t = document.getElementById('toast'); let timer;
+  const say = m => { t.textContent = m; t.hidden = false; clearTimeout(timer); timer = setTimeout(() => t.hidden = true, 4000); };
+  q.oninput = () => { const s = q.value.trim().toLowerCase(); let hits = 0;
+    all.forEach(li => { li.hidden = s && !li.textContent.toLowerCase().includes(s); if (!li.hidden) hits++; });
+    document.querySelectorAll('#groups section').forEach(g => { g.hidden = !g.querySelector('li:not([hidden])'); });
+    document.getElementById('none').hidden = hits > 0; };
+  const rows = all.map((li, i) => ({ i, id: +li.dataset.id, name: li.children[1].textContent, supercategory: li.closest('section').firstChild.textContent.toLowerCase() }));
+  const make = {
+    yaml: () => 'names:\n' + rows.map(r => '  ' + r.i + ': ' + r.name).join('\n') + '\n',
+    python: () => 'COCO_CLASSES = ' + JSON.stringify(rows.map(r => r.name)).replace(/","/g, '", "') + '\n',
+    json: () => JSON.stringify(rows.map(({ id, name, supercategory }) => ({ id, name, supercategory })), null, 2) + '\n',
+  };
+  document.querySelectorAll('[data-copy]').forEach(b => { b.onclick = async () => { try { await navigator.clipboard.writeText(make[b.dataset.copy]()); say('Copied 80 classes.'); } catch (e) { say('Your browser blocked copying.'); } }; });
+}
+</script>
+</body>
+</html>

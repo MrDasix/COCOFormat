@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><title>Any page at any size, for screenshots</title><style>body{margin:0;background:#888}iframe{border:0;display:block}</style><body><script>
+const q = new URLSearchParams(location.search), f = document.createElement("iframe"); f.style.width = q.get("w") + "px"; f.style.height = q.get("h") + "px"; f.src = "../" + q.get("p"); document.body.append(f);
+f.onload = () => setTimeout(() => (q.get("click") || "").split(",").filter(Boolean).forEach(s => f.contentDocument.querySelector(s).click()), 900);
+</script>
