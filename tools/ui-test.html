@@ -1,0 +1,78 @@
+<!doctype html><meta charset="utf-8"><title>Page tests</title><pre id="out"></pre>
+<iframe id="f" src="../index.html" style="width:1300px;height:900px"></iframe>
+<script>
+const lines = []; let fails = 0;
+const ok = (n, v, extra) => { if (!v) fails++; lines.push((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : '  ' + JSON.stringify(extra))); out.textContent = lines.join('\n') + '\n(still running)'; };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+f.onload = async () => { const w = f.contentWindow, d = f.contentDocument, errs = []; w.onerror = m => errs.push(m); w.addEventListener('unhandledrejection', e => errs.push(String(e.reason)));
+ try {
+  for (let i = 0; i < 40 && !(w.cocoPage && w.cocoPage.st.data.images.length); i++) await wait(50);
+  await wait(300);
+  const P = w.cocoPage, st = P.st, C = w.Coco, cv = d.getElementById('canvas'), json = () => JSON.parse(P.ed.getValue()), ann = id => json().annotations.find(a => a.id === id), at = id => st.data.annotations.findIndex(a => a.id === id);
+  const mark = () => st.marked ? P.ed.getValue().slice(...st.marked) : null;
+  const scr = (x, y) => { const r = cv.getBoundingClientRect(); return { clientX: r.left + st.view.x + x * st.view.s, clientY: r.top + st.view.y + y * st.view.s }; };
+  const ev = (t, x, y) => cv.dispatchEvent(new w.PointerEvent(t, { bubbles: true, pointerId: 1, button: 0, ...scr(x, y) }));
+  cv.setPointerCapture = () => {};
+  // Headless Chrome's virtual clock never runs toBlob, so the tests encode directly.
+  w.HTMLCanvasElement.prototype.toBlob = function (cb) { const s = w.atob(this.toDataURL().split(',')[1]); cb(new w.Blob([Uint8Array.from(s, c => c.charCodeAt(0))], { type: 'image/png' })); };
+  const dragTo = (x, y, X, Y) => { ev('pointerdown', x, y); ev('pointermove', (x + X) / 2, (y + Y) / 2); ev('pointermove', X, Y); ev('pointerup', X, Y); };
+  const key = k => cv.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true }));
+
+  const undo = () => d.getElementById('undo').click(), N = st.data.annotations.length, same = (a, b, e = .3) => a.every((v, i) => Math.abs(v - b[i]) < e);
+  ok('sample opens', N === 4 && st.data.images.length === 2);
+  ok('selected record is marked exactly', mark() && JSON.parse(mark()).id === 61049, mark());
+  ok('check finds just the two planted mistakes', C.validate(st.data).map(g => g.code + g.items.length).join() === 'box-corner1,crowd-missing1', C.validate(st.data));
+  ok('text on page matches', d.getElementById('issueCount').textContent === '2 problems' && d.getElementById('badge').textContent === '2');
+  ok('objects are listed', d.querySelectorAll('#objects .row').length === 3);
+  const b0 = ann(61049).bbox, s0 = ann(61049).segmentation[0].slice(0, 2);
+  P.select(at(186574), true); ev('pointerdown', 60, 200); ev('pointerup', 60, 200); ok('click picks the sheep', st.data.annotations[st.sel].id === 61049, st.sel); ok('its record and row are marked', JSON.parse(mark()).id === 61049 && d.querySelector('#objects .row.cur small').textContent === '61049');
+  ev('pointerdown', 480, 200); ev('pointerup', 480, 200); ok('click picks the person', st.data.annotations[st.sel].id === 186574);
+  P.select(at(61049), true);
+  dragTo(60, 200, 90, 190); ok('drag moves the box', same(ann(61049).bbox, [b0[0] + 30, b0[1] - 10, b0[2], b0[3]]), ann(61049).bbox);
+  ok('and its polygon', same(ann(61049).segmentation[0].slice(0, 2), [s0[0] + 30, s0[1] - 10]), ann(61049).segmentation[0].slice(0, 2));
+  ok('panel shows the new place', Math.abs(+d.getElementById('bx').value - b0[0] - 30) < .3); undo(); ok('undo restores it', same(ann(61049).bbox, b0, .001));
+  d.getElementById('redo').click(); ok('redo repeats it', ann(61049).bbox[0] > 30); undo();
+  dragTo(322.06, 333.42, 700, 600); ok('resize stops at the edge', same(ann(61049).bbox, [1.03, 27.87, 638.97, 452.13], .5), ann(61049).bbox); ok('resize keeps the points and refreshes area', ann(61049).segmentation[0].length === 74 && ann(61049).area > 54043 * 2.5, ann(61049).area); undo();
+  dragTo(60, 200, 3000, 200); ok('move stops at the edge', Math.abs(ann(61049).bbox[0] + ann(61049).bbox[2] - 640) < .3, ann(61049).bbox); undo();
+  const set = (id, v) => { const e = d.getElementById(id); e.value = v; e.dispatchEvent(new w.Event('change')); };
+  set('bx', 100); ok('typing a number moves it', ann(61049).bbox[0] === 100 && Math.abs(ann(61049).segmentation[0][0] - s0[0] - 98.97) < .2, ann(61049).bbox); undo();
+  set('bw', 0); ok('a zero width is refused', same(ann(61049).bbox, b0, .001) && +d.getElementById('bw').value === 321.03);
+  key('ArrowRight'); ok('arrow moves one pixel', Math.abs(ann(61049).bbox[0] - b0[0] - 1) < .06, ann(61049).bbox); undo();
+  key('Delete'); ok('delete first stays valid', !st.broken && json().annotations.length === 3 && !ann(61049)); undo(); ok('undo brings it back', json().annotations.length === 4);
+  P.select(at(64341), true); key('Delete'); ok('delete middle', !st.broken && !ann(64341) && json().annotations.length === 3); undo();
+  P.select(at(125686), true); ok('selecting opens its image', st.image === 1); key('Delete'); ok('delete last stays valid', !st.broken && json().annotations.length === 3); undo();
+  P.showImage(0); P.select(at(61049), true); const sel = d.getElementById('objClass'); sel.selectedIndex = 1; sel.dispatchEvent(new w.Event('change')); ok('class change is written', ann(61049).category_id === 2); undo();
+  d.getElementById('className').value = 'crab <b>'; d.getElementById('addClass').dispatchEvent(new w.Event('submit', { cancelable: true })); ok('class added', json().categories.at(-1).name === 'crab <b>' && json().categories.at(-1).id === 21); ok('class name is shown as text', !d.querySelector('#classes b b'));
+  key('b'); dragTo(500, 400, 600, 460); const nw = json().annotations.at(-1); ok('new box', nw.id === 186575 && nw.category_id === 21 && nw.image_id === 458755 && Math.abs(nw.bbox[2] - 100) < .3 && nw.area === C.round(nw.bbox[2] * nw.bbox[3]), nw); ok('drawing turns off', !st.drawing);
+  undo(); undo(); ok('back to the start', json().annotations.length === 4 && json().categories.length === 3);
+  d.querySelector('#objects .eye').click(); const top = st.sel; P.select(at(186574), true); ev('pointerdown', 60, 250); ev('pointerup', 60, 250); ok('hidden objects cannot be clicked', st.sel !== at(61049), st.sel); d.querySelector('#objects .eye').click(); ok('and come back', st.hiddenIds.size === 0);
+  P.ed.focus(); P.ed.setCursor(P.ed.posFromIndex(P.ed.getValue().indexOf('"id": 125686') + 3)); await wait(50); ok('caret picks object and image', st.sel === at(125686) && st.image === 1 || !P.ed.hasFocus(), [st.sel, st.image]);
+  // syntax error keeps the view
+  const good = P.ed.getValue(); P.ed.setValue(good.replace('"annotations": [', '"annotations": [ oops')); await wait(400); ok('error is explained, view is kept', st.broken && /^Line \d+/.test(d.getElementById('say').textContent) && st.data.annotations.length === 4, d.getElementById('say').textContent); lines.push('     ' + d.getElementById('say').textContent);
+  P.ed.setValue(good); await wait(400); ok('recovers', !st.broken);
+  // one click fixes
+  const fix = t => [...d.querySelectorAll('.tag.go')].find(b => b.textContent === t); await wait(50); fix('Convert to width and height').click(); await wait(50); ok('corner box is repaired', same(ann(125686).bbox, [19.23, 383.18, 314.5, 244.46], .02), ann(125686).bbox); fix('Set to 0').click(); await wait(50); ok('all clear', d.getElementById('issueCount').textContent === 'No problems' && !d.getElementById('badge').textContent);
+  const fixed = P.ed.getValue();
+  // exports
+  const realUrl = w.URL.createObjectURL; const saved = []; w.URL.createObjectURL = b => { saved.push(b); return 'blob:x'; }; w.HTMLAnchorElement.prototype.click = function () { saved.at(-1).fname = this.download; };
+  for (const k of ['coco', 'yolo', 'seg', 'voc', 'csv', 'png']) { P.exporters[k](); await wait(150); const b = saved.at(-1); ok('export ' + k, b && b.size > 200 && (k !== 'png' || (b.type === 'image/png' && b.size > 50000)), b && b.size); lines.push('     ' + (b && b.fname) + ' ' + (b && b.size) + ' bytes, ' + (d.getElementById('toast').firstChild || {}).textContent); }
+  w.URL.createObjectURL = realUrl;
+  // files: YOLO round trip through the real open()
+  const y = C.toYolo(st.data), pic = async (n, W, H) => { const c = d.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').fillRect(0, 0, W, H); return new w.File([await new Promise(r => c.toBlob(r))], n, { type: 'image/png' }); };
+  const im = [await pic('000000458755.png', 640, 480), await pic('000000242287.png', 426, 640)];
+  await P.open([...y.files.map(x => new w.File([x.text], x.name.split('/').pop())), ...im]); ok('YOLO opens as COCO', st.data.annotations.length === y.written && st.data.images.length === 2 && st.data.categories.some(c => c.name === 'sheep'), [st.data.annotations.length, y.written, d.getElementById('toast').textContent]);
+  const dog = st.data.annotations.find(a => st.data.categories.find(c => c.id === a.category_id).name === 'sheep'); ok('sheep box survives', dog && same(dog.bbox, b0, .05), dog); lines.push('     ' + (d.getElementById('toast').firstChild || {}).textContent);
+  // CRLF + BOM json
+  await P.open([new w.File(['\uFEFF' + good.replace(/\n/g, '\r\n')], 'win.json')]); P.select(at(64341), true); ok('Windows line endings', JSON.parse(mark()).id === 64341);
+  await P.open([new w.File(['{"images": [1,]}'], 'bad.json')]); ok('broken file is explained', st.broken); lines.push('     ' + d.getElementById('say').textContent);
+  await P.open([new w.File(['[1,2]'], 'arr.json')]); await wait(50); ok('not COCO', /not a COCO/.test(d.getElementById('issues').textContent), d.getElementById('issues').textContent);
+  await P.open([new w.File(['{}'], 'empty.json')]); await wait(50); ok('empty object is handled', /main list/.test(d.getElementById('issues').textContent));
+  // large file
+  const big = { images: [], annotations: [], categories: [{ id: 1, name: 'thing' }] }; for (let i = 1; i <= 5000; i++) { big.images.push({ id: i, file_name: 'im' + i + '.jpg', width: 640, height: 480 }); for (let k = 0; k < 10; k++) big.annotations.push({ id: i * 10 + k, image_id: i, category_id: 1, bbox: [k * 20, 10, 50, 40], area: 2000, iscrowd: 0, segmentation: [] }); }
+  let t0 = performance.now(); await P.open([new w.File([JSON.stringify(big)], 'big.json')]); lines.push('     50,000 annotations open in ' + Math.round(performance.now() - t0) + ' ms'); ok('large file shows one image', st.large && json().annotations.length === 10);
+  P.showImage(1234); ok('large: moves to another image', json().images[0].id === 1235 && json().annotations.length === 10); const g = P.mine()[3]; P.select(g, true); ok('large: right record marked', JSON.parse(mark()).id === 12353); key('ArrowDown'); ok('large: edit lands in the dataset', st.data.annotations[g].bbox[1] === 11 && st.data.annotations.length === 50000, st.data.annotations[g]); key('Delete'); ok('large: delete', st.data.annotations.length === 49999 && !st.data.annotations.some(a => a.id === 12353)); key('PageDown'); ok('large: next image intact', json().annotations.length === 10 && json().images[0].id === 1236);
+  await P.open([await pic('a.png', 300, 200)]); ok('unknown pictures are refused for a real dataset', st.data.images.length === 5000, d.getElementById('toast').textContent);
+  ok('no script errors', !errs.length, errs);
+ } catch (e) { ok('test run', false, e.stack); }
+ out.textContent = lines.join('\n') + '\n' + fails + ' failed'; };
+</script>

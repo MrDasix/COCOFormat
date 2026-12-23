@@ -1,596 +1,187 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>JSON Viewer</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.62.0/codemirror.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.62.0/theme/dracula.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.62.0/codemirror.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.62.0/mode/javascript/javascript.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.62.0/addon/fold/foldcode.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.62.0/addon/fold/foldgutter.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.62.0/addon/fold/brace-fold.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.62.0/addon/fold/foldgutter.min.css"></script>
-
-    <style>
-        body, html {
-            margin: 0;
-            padding: 0;
-            height: 100%;
-            font-family: Arial, sans-serif;
-        }
-        .container {
-            display: flex;
-            height: 100%;
-        }
-        .left-panel, .right-panel {
-            width: 50%;
-            height: 100%;
-            overflow: auto;
-        }
-        .right-panel{
-            display: flex;
-            flex-direction: column;
-        }
-        #canvasPanel {
-            display: flex;
-            align-content: center;
-            justify-content: center;
-            flex-grow: 1;
-            padding: 10px;
-        }
-        .code {
-            height: 100%;
-        }
-        .CodeMirror {
-            height: 100%;
-        }
-        .image-info{
-            height: 10%;
-        }
-
-        @media only screen and (max-width: 600px) {
-            .container {
-                flex-direction: column;
-            }
-            .left-panel, .right-panel {
-                width: 100%;
-            }
-        }
-    </style>
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COCO format viewer, editor and YOLO converter</title>
+<meta name="description" content="Open a COCO JSON file and see its boxes, masks and keypoints on your images. Edit, find mistakes, and convert between COCO and YOLO, free in your browser.">
+<link rel="canonical" href="https://cocoformat.com/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#171716" media="(prefers-color-scheme:dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="COCO Format">
+<meta property="og:url" content="https://cocoformat.com/">
+<meta property="og:title" content="COCO format viewer, editor and YOLO converter">
+<meta property="og:description" content="See and edit COCO annotations on your images, find mistakes, and convert to and from YOLO.">
+<meta property="og:image" content="https://cocoformat.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The COCO Format editor, with annotation JSON beside a photo of two sheep and a person">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/codemirror.min.css">
+<link rel="stylesheet" href="vendor/foldgutter.min.css">
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"COCO Format","url":"https://cocoformat.com/","description":"View, edit, check and convert COCO annotation files in the browser.","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
 </head>
-<body>
-    <div class="container">
-        <div class="left-panel">
-            <textarea id="json-data" class="code"></textarea>
+<body class="home">
+<a class="skip" href="#guide">Skip to the guide</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-left" viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5"/></symbol><symbol id="i-right" viewBox="0 0 16 16"><path d="M6 3.5L10.5 8 6 12.5"/></symbol>
+<symbol id="i-select" viewBox="0 0 16 16"><path d="M3 2.5l4 10.5 1.7-4.3L13 7z"/></symbol><symbol id="i-box" viewBox="0 0 16 16"><path d="M2.5 5V2.5H5M11 2.5h2.5V5M13.5 11v2.5H11M5 13.5H2.5V11M8 5.5v5M5.500 8h5"/></symbol>
+<symbol id="i-undo" viewBox="0 0 16 16"><path d="M5.500 3L2.500 6l3 3M2.500 6H9.500a3.500 3.500 0 0 1 0 7H6"/></symbol><symbol id="i-redo" viewBox="0 0 16 16"><path d="M10.500 3l3 3-3 3M13.500 6H6.500a3.500 3.500 0 0 0 0 7H10"/></symbol>
+<symbol id="i-minus" viewBox="0 0 16 16"><path d="M3.500 8h9"/></symbol><symbol id="i-plus" viewBox="0 0 16 16"><path d="M3.500 8h9M8 3.500v9"/></symbol>
+<symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.500 8S4 3.700 8 3.700 14.500 8 14.500 8 12 12.300 8 12.300 1.500 8 1.500 8z"/><circle cx="8" cy="8" r="1.900"/></symbol><symbol id="i-off" viewBox="0 0 16 16"><path d="M2 2l12 12M6.300 4a6 6 0 0 1 1.700-.3C12 3.700 14.500 8 14.500 8a11 11 0 0 1-1.800 2.200M4.100 5A11 11 0 0 0 1.500 8S4 12.300 8 12.300a6 6 0 0 0 2.700-.6"/></symbol>
+<symbol id="i-bin" viewBox="0 0 16 16"><path d="M2.500 4.500h11M6 4.500v-2h4v2M4 4.500l.6 9h6.800l.6-9"/></symbol><symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 2.200l6.300 11H1.700zM8 6.500v3M8 11.400v.1"/></symbol><symbol id="i-info" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.200"/><path d="M8 7.400v3.400M8 5.100v.1"/></symbol><symbol id="i-ok" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.200"/><path d="M5.300 8.200l1.900 1.900 3.600-3.900"/></symbol>
+<symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.500v8M4.700 7.500L8 10.700l3.300-3.200M2.500 13.500h11"/></symbol>
+</defs></svg>
+
+<main class="app" id="app">
+  <header class="bar">
+    <a class="brand" href="./"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M2 7V2h5M15 2h5v5M20 15v5h-5M7 20H2v-5" fill="none" stroke="currentColor" stroke-width="2.400"/><circle cx="11" cy="11" r="4.600" fill="#ff6a2b"/></svg>COCO Format</a>
+    <h1>COCO viewer, editor and YOLO converter</h1>
+    <nav aria-label="Main"><a href="#guide">COCO guide</a><a href="yolo-format/">YOLO format</a><a href="coco-classes/">COCO classes</a><a href="https://github.com/MrDasix/COCOFormat">GitHub</a></nav>
+    <div class="drop"><button class="btn" id="open" type="button" aria-expanded="false" aria-controls="openMenu">Open</button>
+      <div class="menu" id="openMenu" hidden>
+        <button type="button" id="openFiles">Files<span>JSON, YOLO, images</span></button>
+        <button type="button" id="openFolder">Folder<span>Images or a dataset</span></button>
+        <button type="button" id="sample">Sample</button>
+        <hr><p>You can also drop files anywhere. They stay on your computer.</p>
+      </div></div>
+    <div class="drop" style="margin-left:4px"><button class="btn main" id="export" type="button" aria-expanded="false" aria-controls="menu">Export</button>
+      <div class="menu" id="menu" hidden>
+        <button type="button" data-as="coco">COCO<span>.json</span></button>
+        <button type="button" data-as="yolo">YOLO boxes<span>.txt and data.yaml</span></button>
+        <button type="button" data-as="seg">YOLO segmentation<span>.txt and data.yaml</span></button>
+        <button type="button" data-as="voc">Pascal VOC<span>.xml</span></button>
+        <button type="button" data-as="csv">CSV<span>.csv</span></button>
+        <hr><button type="button" data-as="png">This image with labels<span>.png</span></button>
+      </div></div>
+    <input id="file" type="file" multiple hidden accept=".json,.txt,.yaml,.yml,.names,image/*"><input id="folder" type="file" webkitdirectory multiple hidden>
+  </header>
+
+  <div class="work" id="work">
+    <section class="pane edit" aria-label="JSON editor">
+      <header><strong id="fileName">annotations.json</strong><button class="ib" id="format" type="button">Format</button><button class="ib" id="copy" type="button">Copy</button></header>
+      <div class="code" id="code"></div>
+      <div class="err" id="say" role="alert" hidden></div>
+    </section>
+    <div class="split" id="split" role="separator" aria-orientation="vertical" aria-label="Editor width" tabindex="0"></div>
+    <section class="pane stage" aria-label="Image">
+      <header>
+        <button class="ib" id="prev" type="button" aria-label="Previous image" title="Previous image (Page Up)"><svg class="i"><use href="#i-left"/></svg></button>
+        <button class="ib" id="next" type="button" aria-label="Next image" title="Next image (Page Down)"><svg class="i"><use href="#i-right"/></svg></button>
+        <select class="pick" id="pick" aria-label="Image"></select><span class="meta" id="meta"></span>
+        <div class="drop"><button class="ib" id="view" type="button" aria-expanded="false" aria-controls="viewMenu">View</button>
+          <div class="menu" id="viewMenu" style="width:180px" hidden><label><input type="checkbox" data-show="box" checked>Boxes</label><label><input type="checkbox" data-show="mask" checked>Masks</label><label><input type="checkbox" data-show="points" checked>Keypoints</label><label><input type="checkbox" data-show="label" checked>Names</label></div></div>
+      </header>
+      <div class="canvas">
+        <canvas id="canvas" tabindex="0" aria-label="The image with its annotations. Arrow keys move the selected object, Delete removes it, B draws a box, Page Up and Page Down change image."></canvas>
+        <div class="note" id="note" hidden></div>
+        <div class="tools" role="toolbar" aria-label="Image tools">
+          <button class="ib" id="pointer" type="button" aria-pressed="true" aria-label="Select" title="Select (V)"><svg class="i"><use href="#i-select"/></svg></button>
+          <button class="ib" id="draw" type="button" aria-pressed="false" aria-label="Draw a box" title="Draw a box (B)"><svg class="i"><use href="#i-box"/></svg></button><i></i>
+          <button class="ib" id="undo" type="button" aria-label="Undo" title="Undo (Ctrl Z)"><svg class="i"><use href="#i-undo"/></svg></button>
+          <button class="ib" id="redo" type="button" aria-label="Redo" title="Redo (Ctrl Y)"><svg class="i"><use href="#i-redo"/></svg></button><i></i>
+          <button class="ib" id="zoomOut" type="button" aria-label="Zoom out" title="Zoom out"><svg class="i"><use href="#i-minus"/></svg></button>
+          <button class="ib" id="zoomFit" type="button" title="Fit the image (0)">100%</button>
+          <button class="ib" id="zoomIn" type="button" aria-label="Zoom in" title="Zoom in"><svg class="i"><use href="#i-plus"/></svg></button>
         </div>
-        <div class="right-panel">
-            <div class="image-info">
-                <h2 id="image-name">File_Name</h2>
-                <label for="image-select">Choose an image ID</label>
-                <select id="image-select">
-                    <!-- Image IDs will be added dynamically here -->
-                </select>
-            </div>
-            <div id="canvasPanel">
-                <canvas id="imageCanvas"></canvas>
-            </div>            
-        </div>
-    </div>
+      </div>
+    </section>
+    <div class="seg" role="group" aria-label="Panel"><button type="button" data-pane="side" aria-pressed="true">Details</button><button type="button" data-pane="json" aria-pressed="false">JSON</button></div>
+    <aside class="pane side" aria-label="Dataset">
+      <header class="tabs" role="tablist">
+        <button type="button" role="tab" id="t-objects" aria-controls="objects" aria-selected="true">Objects</button><button type="button" role="tab" id="t-classes" aria-controls="classTab" aria-selected="false" tabindex="-1">Classes</button><button type="button" role="tab" id="t-images" aria-controls="imageTab" aria-selected="false" tabindex="-1">Images</button><button type="button" role="tab" id="t-issues" aria-controls="issues" aria-selected="false" tabindex="-1">Problems <b id="badge"></b></button>
+      </header>
+      <div class="tab" id="objects" role="tabpanel" aria-labelledby="t-objects"></div>
+      <div class="tab" id="classTab" role="tabpanel" aria-labelledby="t-classes" hidden><div id="classes"></div>
+        <form class="field" id="addClass"><label class="vh" for="className">New class name</label><input class="in" id="className" placeholder="New class" autocomplete="off"><button class="btn">Add</button></form></div>
+      <div class="tab" id="imageTab" role="tabpanel" aria-labelledby="t-images" hidden><div class="field"><label class="vh" for="find">Search images</label><input class="in" id="find" type="search" placeholder="Search images"></div><div id="imageList"></div></div>
+      <div class="tab" id="issues" role="tabpanel" aria-labelledby="t-issues" hidden></div>
+      <section class="insp" id="object" aria-label="Selected object" hidden>
+        <div><span class="sw" id="objDot"></span><select class="in" id="objClass" aria-label="Class"></select><button class="ib" id="objDelete" type="button" aria-label="Delete object" title="Delete (Del)"><svg class="i"><use href="#i-bin"/></svg></button></div>
+        <div class="xy" id="xy"><label>X<input type="number" step="any" id="bx" aria-label="Left"></label><label>Y<input type="number" step="any" id="by" aria-label="Top"></label><label>W<input type="number" step="any" id="bw" aria-label="Width"></label><label>H<input type="number" step="any" id="bh" aria-label="Height"></label></div>
+        <p id="objMeta"></p>
+      </section>
+    </aside>
+  </div>
 
-    <script>
-        var editor = CodeMirror.fromTextArea(document.getElementById("json-data"), {
-            lineNumbers: true,
-            mode: "application/json",
-            theme: "dracula",
-            foldGutter: true,
-            lineWrapping:true,
-            gutters: ["CodeMirror-linenumbers", "CodeMirror-foldgutter"]
-        });
+  <footer class="foot"><span id="valid" role="status">Loading</span><button type="button" id="issueCount"></button><span id="totals"></span><a href="#guide">COCO format guide</a></footer>
+</main>
 
-        var jsonData = `
-        {
-    "info": {
-        "description": "COCO 2017 Dataset",
-        "url": "http://cocodataset.org",
-        "version": "1.0",
-        "year": 2017,
-        "contributor": "COCO Consortium",
-        "date_created": "2017/09/01"
-    },
-    "licenses": [
-        {
-            "url": "http://creativecommons.org/licenses/by/2.0/",
-            "id": 4,
-            "name": "Attribution License"
-        }
-    ],
-    "images": [
-        {
-            "id": 242287,
-            "license": 4,
-            "coco_url": "http://images.cocodataset.org/val2017/000000242287.jpg",
-            "flickr_url": "http://farm3.staticflickr.com/2626/000000242287.jpg",
-            "width": 426,
-            "height": 640,
-            "file_name": "000000242287.jpg",
-            "date_captured": "2013-11-15 02:41:42"
-        },
-        {
-            "id": 458755,
-            "license": 1,
-            "coco_url": "http://images.cocodataset.org/val2017/000000458755.jpg",
-            "flickr_url": "http://farm6.staticflickr.com/5119/5878453277_eea657a01d_z.jpg",
-            "width": 640,
-            "height": 480,
-            "file_name": "000000458755.jpg",
-            "date_captured": "2013-11-16 23:06:51"
-        }
-    ],
-    "annotations": [
-        {
-            "segmentation": [],
-            "area": 42061.80340000001,
-            "iscrowd": 0,
-            "image_id": 242287,
-            "bbox": [
-                19.23,
-                383.18,
-                314.5,
-                244.46
-            ],
-            "category_id": 2,
-            "id": 125686
-        },
-        {
-            "segmentation": [
-                [
-                    10.32,
-                    252.9,
-                    39.23,
-                    245.68,
-                    76.39,
-                    247.74,
-                    107.35,
-                    250.84,
-                    140.39,
-                    266.32,
-                    163.1,
-                    272.52,
-                    179.61,
-                    281.81,
-                    192.0,
-                    293.16,
-                    214.71,
-                    310.71,
-                    231.23,
-                    318.97,
-                    250.84,
-                    327.23,
-                    261.16,
-                    329.29,
-                    293.16,
-                    333.42,
-                    309.68,
-                    324.13,
-                    317.94,
-                    308.65,
-                    322.06,
-                    293.16,
-                    322.06,
-                    276.65,
-                    321.03,
-                    261.16,
-                    312.77,
-                    239.48,
-                    299.35,
-                    214.71,
-                    279.74,
-                    178.58,
-                    264.26,
-                    162.06,
-                    245.68,
-                    151.74,
-                    210.58,
-                    134.19,
-                    165.16,
-                    110.45,
-                    115.61,
-                    87.74,
-                    98.06,
-                    73.29,
-                    51.61,
-                    48.52,
-                    16.52,
-                    27.87,
-                    1.03,
-                    28.9,
-                    4.13,
-                    86.71,
-                    3.1,
-                    138.32,
-                    4.13,
-                    165.16,
-                    4.13,
-                    192.0,
-                    4.13,
-                    217.81,
-                    4.13,
-                    245.68,
-                    6.19,
-                    256.0
-                ]
-            ],
-            "area": 54043.235450000015,
-            "iscrowd": 0,
-            "image_id": 458755,
-            "bbox": [
-                1.03,
-                27.87,
-                321.03,
-                305.55
-            ],
-            "category_id": 20,
-            "id": 61049
-        },
-        {
-            "segmentation": [
-                [
-                    4.13,
-                    3.96,
-                    412.9,
-                    1.89,
-                    420.13,
-                    6.02,
-                    428.39,
-                    12.22,
-                    439.74,
-                    13.25,
-                    443.87,
-                    17.38,
-                    445.94,
-                    25.63,
-                    440.77,
-                    30.8,
-                    441.81,
-                    44.22,
-                    431.48,
-                    50.41,
-                    420.13,
-                    59.7,
-                    405.68,
-                    72.09,
-                    394.32,
-                    93.76,
-                    392.26,
-                    103.05,
-                    387.1,
-                    116.47,
-                    385.03,
-                    134.02,
-                    388.13,
-                    145.38,
-                    382.97,
-                    145.38,
-                    376.77,
-                    141.25,
-                    369.55,
-                    125.76,
-                    360.26,
-                    111.31,
-                    359.23,
-                    108.22,
-                    349.94,
-                    93.76,
-                    336.52,
-                    90.67,
-                    327.23,
-                    86.54,
-                    323.1,
-                    84.47,
-                    313.81,
-                    85.51,
-                    311.74,
-                    88.6,
-                    308.65,
-                    92.73,
-                    306.58,
-                    102.02,
-                    306.58,
-                    108.22,
-                    329.29,
-                    114.41,
-                    335.48,
-                    113.38,
-                    334.45,
-                    116.47,
-                    304.52,
-                    138.15,
-                    284.9,
-                    143.31,
-                    263.23,
-                    143.31,
-                    251.87,
-                    144.34,
-                    247.74,
-                    154.67,
-                    230.19,
-                    140.22,
-                    234.32,
-                    136.09,
-                    228.13,
-                    132.99,
-                    222.97,
-                    132.99,
-                    216.77,
-                    137.12,
-                    183.74,
-                    119.57,
-                    186.84,
-                    111.31,
-                    156.9,
-                    103.05,
-                    18.58,
-                    28.73,
-                    3.1,
-                    29.76
-                ]
-            ],
-            "area": 40605.2241,
-            "iscrowd": 0,
-            "image_id": 458755,
-            "bbox": [
-                3.1,
-                1.89,
-                442.84,
-                152.78
-            ],
-            "category_id": 20,
-            "id": 64341
-        },
-        {
-            "segmentation": [
-                [
-                    130.52,
-                    187.69,
-                    69.03,
-                    124.04,
-                    75.51,
-                    119.73,
-                    104.63,
-                    140.22,
-                    83.06,
-                    94.92,
-                    89.53,
-                    93.84,
-                    99.24,
-                    111.1,
-                    97.08,
-                    88.45,
-                    104.63,
-                    90.61,
-                    115.42,
-                    108.94,
-                    120.81,
-                    98.16,
-                    140.22,
-                    116.49,
-                    145.62,
-                    124.04,
-                    160.72,
-                    138.07,
-                    232.99,
-                    335.46,
-                    298.79,
-                    328.99,
-                    316.04,
-                    314.97,
-                    360.27,
-                    290.16,
-                    322.52,
-                    279.37,
-                    288.0,
-                    243.78,
-                    292.31,
-                    232.99,
-                    282.61,
-                    207.1,
-                    273.98,
-                    186.61,
-                    273.98,
-                    179.06,
-                    288.0,
-                    176.9,
-                    306.34,
-                    193.08,
-                    336.54,
-                    243.78,
-                    381.84,
-                    261.03,
-                    357.03,
-                    222.2,
-                    351.64,
-                    216.81,
-                    386.16,
-                    200.63,
-                    384.0,
-                    140.22,
-                    386.16,
-                    108.94,
-                    401.26,
-                    87.37,
-                    407.73,
-                    71.19,
-                    418.52,
-                    59.33,
-                    437.93,
-                    49.62,
-                    460.58,
-                    39.91,
-                    480.0,
-                    37.75,
-                    502.65,
-                    40.99,
-                    525.3,
-                    43.15,
-                    542.56,
-                    57.17,
-                    555.51,
-                    67.96,
-                    565.21,
-                    94.92,
-                    571.69,
-                    105.71,
-                    577.08,
-                    138.07,
-                    567.37,
-                    171.51,
-                    563.06,
-                    188.76,
-                    551.19,
-                    208.18,
-                    544.72,
-                    237.3,
-                    542.56,
-                    249.17,
-                    549.03,
-                    258.88,
-                    544.72,
-                    321.44,
-                    536.09,
-                    352.72,
-                    528.54,
-                    359.19,
-                    532.85,
-                    381.84,
-                    532.85,
-                    395.87,
-                    528.54,
-                    406.65,
-                    498.34,
-                    473.53,
-                    199.55,
-                    473.53,
-                    184.45,
-                    461.66,
-                    170.43,
-                    437.93,
-                    168.27,
-                    423.91,
-                    175.82,
-                    403.42,
-                    184.45,
-                    391.55,
-                    206.02,
-                    382.92,
-                    189.84,
-                    371.06
-                ]
-            ],
-            "area": 117599.51490000001,
-            "iscrowd": 0,
-            "image_id": 458755,
-            "bbox": [
-                69.03,
-                37.75,
-                508.05,
-                435.78
-            ],
-            "category_id": 1,
-            "id": 186574
-        }        
-    ],
-    "categories": [
-        {
-            "supercategory": "person",
-            "id": 0,
-            "name": "person"
-        },
-        {
-            "supercategory": "animal",
-            "id": 1,
-            "name": "animal"
-        },
-        {
-            "supercategory": "bicycle",
-            "id": 2,
-            "name": "bicycle"
-        }
-    ]
-}`;
-          
-        function updateImage(image_num = 0) {
-            // Get the canvas element
-            var canvas = document.getElementById('imageCanvas');
-            var ctx = canvas.getContext('2d');
+<div class="doc" id="guide">
+  <nav class="toc" aria-label="Guide"><a href="#structure">File structure</a><a href="#fields">Annotation fields</a><a href="#boxes">COCO, YOLO and VOC boxes</a><a href="#coco-to-yolo">COCO to YOLO</a><a href="#yolo-to-coco">YOLO to COCO</a><a href="#rle">Polygons and RLE</a><a href="#problems">Common problems</a><a href="#privacy">Your files</a></nav>
+  <article>
+    <h2 id="structure">What the COCO format looks like</h2>
+    <p>COCO keeps the labels for a whole dataset in one JSON file. It has three lists: the images, the classes, and one annotation for each object. An annotation says which image it is in and what it is by using their IDs.</p>
+<pre tabindex="0" aria-label="Example COCO file">{
+  <u>"images"</u>: [
+    { <u>"id"</u>: <q>458755</q>, <u>"file_name"</u>: <s>"000000458755.jpg"</s>, <u>"width"</u>: <q>640</q>, <u>"height"</u>: <q>480</q> }
+  ],
+  <u>"categories"</u>: [
+    { <u>"id"</u>: <q>20</q>, <u>"name"</u>: <s>"sheep"</s>, <u>"supercategory"</u>: <s>"animal"</s> }
+  ],
+  <u>"annotations"</u>: [
+    {
+      <u>"id"</u>: <q>61049</q>,
+      <u>"image_id"</u>: <q>458755</q>,    <mark>the image above</mark>
+      <u>"category_id"</u>: <q>20</q>,     <mark>sheep</mark>
+      <u>"bbox"</u>: [<q>1.03</q>, <q>27.87</q>, <q>321.03</q>, <q>305.55</q>],
+      <u>"area"</u>: <q>54043.24</q>,
+      <u>"segmentation"</u>: [[<q>10.32</q>, <q>252.9</q>, <q>39.23</q>, <q>245.68</q>, …]],
+      <u>"iscrowd"</u>: <q>0</q>
+    }
+  ]
+}</pre>
+    <h2 id="fields">Annotation fields</h2>
+    <div class="scroll"><table>
+      <tr><th scope="col">Field</th><th scope="col">Meaning</th></tr>
+      <tr><td><code>bbox</code></td><td>Left, top, width and height in pixels. The last two are not the bottom right corner.</td></tr>
+      <tr><td><code>area</code></td><td>The size of the mask in pixels. Scoring uses it to split objects into small, medium and large.</td></tr>
+      <tr><td><code>segmentation</code></td><td>One or more polygons, each written as x, y, x, y. For crowds it is an RLE mask.</td></tr>
+      <tr><td><code>iscrowd</code></td><td>1 for a group that was not outlined one by one. Scoring does not punish detections inside it.</td></tr>
+      <tr><td><code>category_id</code></td><td>An ID from <code>categories</code>. The original dataset uses 1 to 90 <a href="coco-classes/">with ten gaps</a>.</td></tr>
+      <tr><td><code>keypoints</code></td><td>x, y and v for each point. A v of 0 is not labelled, 1 is hidden, 2 is visible.</td></tr>
+    </table></div>
 
-            // Load the image onto the canvas
-            var image = new Image();
-            
-            image.src = "https://wsrv.nl/?url="+_json.images[image_num].coco_url; // Change the URL to the desired image
-            image_id = _json.images[image_num].id
-            image.onload = function() {
-                canvas.width = this.width;
-                canvas.height = this.height;
-                ctx.drawImage(this, 0, 0);
-                // Draw bounding boxes
-                var annotations = _json.annotations;
-                ctx.strokeStyle = 'red';
-                ctx.lineWidth = 2;
-                annotations.forEach(function(annotation) {
-                    if (annotation.image_id == image_id) {
-                        var bbox = annotation.bbox;
-                        ctx.strokeRect(bbox[0], bbox[1], bbox[2], bbox[3]);
-                    }                    
-                });
-                
-                var rightPanel = document.getElementById('canvasPanel');
-                console.log(this.width)
-                console.log(canvas.height)
+    <h2 id="boxes">One box in COCO, YOLO and Pascal VOC</h2>
+    <p>All three describe the same rectangle in different ways. Reading one as another is the usual reason for boxes that are shifted or far too big.</p>
+    <figure><svg viewBox="0 0 640 400" role="img" aria-label="A person petting a sheep. A box around the person starts at x 69, y 38, and is 508 wide and 436 high."><image href="samples/000000458755.jpg" width="640" height="480"/><rect x="321" y="0" width="0" height="0"/>
+      <rect x="1" y="27.900" width="321" height="305.500" fill="#ff9f1a22" stroke="#ff9f1a" stroke-width="2.500"/><circle cx="1" cy="27.900" r="0"/>
+      <g font-family="Figtree,sans-serif" font-weight="600" font-size="13"><g fill="#161615"><rect x="8" y="35" width="76" height="24" rx="4"/><rect x="118" y="341" width="88" height="24" rx="4"/><rect x="330" y="168" width="92" height="24" rx="4"/></g><g fill="#fff" text-anchor="middle"><text x="46" y="51.500">1.03, 27.87</text><text x="162" y="357.500">321.03 wide</text><text x="376" y="184.500">305.55 high</text></g></g></svg>
+      <figcaption>Photo from the COCO dataset, <a href="https://www.flickr.com/photo.gne?id=5878453277">on Flickr</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/2.0/">CC BY-NC-SA 2.0</a>. Cropped and labelled here.</figcaption></figure>
+    <div class="scroll"><table>
+      <tr><th scope="col">Format</th><th scope="col">The sheep’s box</th><th scope="col">Order</th></tr>
+      <tr><td>COCO</td><td><code>1.03, 27.87, 321.03, 305.55</code></td><td>Left, top, width, height in pixels</td></tr>
+      <tr><td>YOLO</td><td><code>0.252414 0.376344 0.501609 0.636563</code></td><td>Centre x, centre y, width, height, from 0 to 1</td></tr>
+      <tr><td>Pascal VOC</td><td><code>1, 28, 322, 333</code></td><td>Left, top, right, bottom in pixels</td></tr>
+    </table></div>
 
-                if (this.width < this.height){
-                    rightPanel.style.flexDirection = 'row';
-                }else{
-                    rightPanel.style.flexDirection = 'column';
-                }
-            };
-            document.getElementById('image-name').innerHTML = _json.images[image_num].file_name
-        }
-        
-        function updateSelector(json, imageValue = 0){
-            var select = document.getElementById('image-select');
-            select.innerHTML = '';
-            json.images.forEach(function(image, i) {
-                var option = document.createElement('option');
-                option.value = i;
-                option.textContent = image.id;
-                select.appendChild(option);
-            });
+    <h2 id="coco-to-yolo">Convert COCO to YOLO</h2>
+    <p>Open your COCO JSON above, then choose Export and YOLO boxes or YOLO segmentation. You get a zip with one .txt file per image, and a data.yaml with the class names. Crowds are left out, because YOLO cannot store them.</p>
+    <p>There is a short Python script on the <a href="yolo-format/#python">YOLO format page</a> if you would rather do it in code.</p>
+    <h2 id="yolo-to-coco">Convert YOLO to COCO</h2>
+    <p>Drop the label files, the images, and data.yaml or classes.txt on the page together. The images are needed because YOLO labels do not say how large the picture is. Then choose Export and COCO.</p>
 
-            select.selectedIndex = imageValue;
-            select.dispatchEvent(new Event('change'));
-        }
-        
-        editor.setValue(jsonData); 
-        _json = JSON.parse(editor.getValue());
-        _imageValue = 0;
-        updateSelector(_json, _imageValue);
-        updateImage(_imageValue);
+    <h2 id="rle">Polygons and RLE</h2>
+    <p>Most objects are outlined with polygons. An object that is cut in two by something in front of it has two polygons in the same annotation.</p>
+    <p>RLE, or run length encoding, stores a mask as counts of empty and filled pixels. It goes down each column, starting at the top left. COCO uses it for crowds, and many tools write it for every mask. The viewer draws both the plain and the compressed kind.</p>
 
-        document.getElementById('image-select').addEventListener('change', function() {
-            _imageValue = this.value
-            updateImage(_imageValue);
-        });
+    <h2 id="problems">Common problems it finds</h2>
+    <p>The Problems tab checks the whole file as you type. Many of these can be fixed there with one click.</p>
+    <ul><li>Annotations for an image or class that is not in the file</li><li>The same ID used twice</li><li>Boxes with no size, or past the edge of the image</li><li>Boxes saved as corners, or as numbers from 0 to 1</li><li>Missing <code>area</code> or <code>iscrowd</code></li><li>Broken polygons, and RLE masks of the wrong size</li><li>Keypoints that do not match the class</li></ul>
 
-        editor.on('change', function() {
-            _json = JSON.parse(editor.getValue());
-            updateSelector(_json, _imageValue);
-            // updateImage(_imageValue);
-        });
+    <h2 id="privacy">Your files stay with you</h2>
+    <p>Files you open are read by your browser and are not uploaded. If your JSON has web addresses for its images, your browser loads those pictures from there. Pictures from the original COCO website come through wsrv.nl, because that website has no working secure connection.</p>
+  </article>
+</div>
+<footer class="end"><div><p>Not connected to the COCO Consortium.</p><a href="yolo-format/">YOLO format</a><a href="coco-classes/">COCO classes</a><a href="https://github.com/MrDasix/COCOFormat">GitHub</a></div></footer>
 
-
-    </script>
+<div class="over" aria-hidden="true"><b>Drop to open</b>COCO JSON, YOLO labels, images, or a folder</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript><p style="padding:20px">The viewer needs JavaScript.</p></noscript>
+<script defer src="vendor/codemirror.min.js"></script><script defer src="vendor/javascript.min.js"></script><script defer src="vendor/foldcode.min.js"></script><script defer src="vendor/foldgutter.min.js"></script><script defer src="vendor/brace-fold.min.js"></script>
+<script defer src="coco.js"></script><script defer src="app.js"></script>
 </body>
 </html>
